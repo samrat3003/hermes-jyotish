@@ -1,0 +1,4 @@
+pytest>=8
+pyswisseph>=2.10.3,<2.11
+tzdata
+geonamescache>=3,<4  # only for scripts/build_places.py

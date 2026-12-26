@@ -1,0 +1,33 @@
+# Hermes settings for the astrology bot. Copied to data/config.yaml by install.sh.
+model:
+  provider: openrouter
+  default: "YOUR_MODEL"   # an OpenRouter model id; it must support tool calling
+
+plugins:
+  enabled: []            # install.sh turns the plugin on, which also installs its library
+  isolation: in_process  # the plugin asks Hermes who sent each message, so it runs inside the gateway
+
+# Telegram users get astrology only: no terminal, files, browser, or search through other people's chats.
+# Do not add "skills": it would let any user rewrite the bot's instructions.
+platform_toolsets:
+  telegram: [jyotish, clarify]
+  cron: [jyotish]
+
+# Offer the astrology tools directly. By default Hermes hides plugin tools behind a search step.
+tools:
+  tool_search:
+    enabled: "off"
+
+# Hermes memory is one notebook for the whole bot, so it would mix users. The plugin keeps each person's history instead.
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+
+group_sessions_per_user: true
+
+platforms:
+  telegram:
+    extra:
+      unauthorized_dm_behavior: pair   # strangers get a code that only you can approve
+      allow_admin_from: ["YOUR_TELEGRAM_ID"]
+      user_allowed_commands: [people, kundli, kaal, new, stop]
