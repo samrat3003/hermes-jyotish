@@ -101,3 +101,12 @@ def test_slash_commands(world):
     assert "Hyderabad" in a.command(a.kaal_command)("Hyderabad, Telangana", platform="telegram", source=me)
     assert "No one" in a.command(a.people_command)("", platform="telegram", source=SimpleNamespace(user_id="222"))
     assert "could not tell" in a.command(a.people_command)("", platform="telegram", source=None)
+
+
+def test_kundli_can_show_one_divisional_chart(world):
+    world.call("create_profile", **RAVI)
+    kundli = lambda text: world.adapter.command(world.adapter.kundli_command)(
+        text, platform="telegram", source=SimpleNamespace(user_id="111"))
+    assert "D9 Navamsa" in kundli("ravi") and "D10 Dasamsa" in kundli("ravi")
+    assert "Saptamsa" in kundli("Ravi Kumar d7") and "Navamsa" not in kundli("Ravi Kumar d7")
+    assert "Choose from" in kundli("ravi D8")

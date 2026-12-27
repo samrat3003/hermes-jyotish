@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -160,7 +161,11 @@ class Adapter:
             or "No one is saved yet. Send me a name with date, time and place of birth."
 
     def kundli_command(self, owner: str, text: str) -> str:
-        return self.service.get_chart(owner, {"name": text})["chart_text"] if text else "Usage: /kundli name"
+        name, _, last = text.rpartition(" ")
+        if name and re.fullmatch(r"[dD]\d{1,2}", last):
+            return self.service.divisional_text(owner, name.strip(), last.upper())
+        return self.service.get_chart(owner, {"name": text})["chart_text"] if text else \
+            "Usage: /kundli name, or /kundli name D7 for one divisional chart"
 
     def kaal_command(self, owner: str, text: str) -> str:
         if not text:

@@ -30,9 +30,9 @@ SCHEMAS = [
     _tool("update_profile", "Correct birth details or set where a person lives now. Recalculates the chart.",
           {"name": _NAME, **_BIRTH}, ["name"]),
     _tool("list_profiles", "List the people this user has saved or been given access to.", {}),
-    _tool("get_chart", "The full birth chart: positions, houses, D9/D10 signs, dashas, ashtakavarga, yogas, and Jaimini karakas and padas.",
+    _tool("get_chart", "The full birth chart: positions, houses, divisional charts (D2 D3 D4 D7 D9 D10 D12 D24 D60), dashas, ashtakavarga, yogas, and Jaimini karakas and padas.",
           {"name": _NAME}, ["name"]),
-    _tool("reading", "Combined Parashari, Jaimini and nakshatra evidence for a topic, with that day's transits, panchang and recent "
+    _tool("reading", "Combined Parashari, divisional chart, Jaimini and nakshatra evidence for a topic, with that day's transits, panchang and recent "
           "conversations. Call this before "
           "every prediction, forecast or daily brief, even when an earlier result is in the conversation: transits change.",
           {"name": _NAME, "topic": {"type": "string", "enum": list(TOPICS), "description": "What is being asked. "

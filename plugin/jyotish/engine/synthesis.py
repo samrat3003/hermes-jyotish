@@ -1,10 +1,10 @@
-"""Evidence for one topic from three separate views, and whether they agree.
+"""Evidence for one topic from separate views, and whether they agree.
 
-Parashari judges the house, its lord and Vimshottari dasha. Jaimini judges the chara karaka, arudha pada, rashi drishti
+Parashari judges the house, its lord and Vimshottari dasha, and the topic's divisional chart refines it. Jaimini judges the chara karaka, arudha pada, rashi drishti
 and Chara dasha. The nakshatra view judges star lords and taras. Each view lists plain facts as supports or challenges.
 The lean is a simple tally to keep answers consistent, not a classical strength calculation."""
 from . import constants as C
-from . import jaimini
+from . import jaimini, vargas
 from .chart import house_from
 from .transits import tara
 
@@ -18,6 +18,11 @@ TOPICS = {
     "wellbeing": (1, (6, 8), ("Sun", "Moon"), "AK"), "foreign_travel": (12, (9, 3), ("Rahu", "Saturn"), None),
     "spiritual": (9, (5, 12), ("Jupiter", "Ketu"), "AK"),
 }
+# The divisional chart that refines each topic, and the house read in it. Money uses D9, because D2 has no houses.
+TOPIC_VARGA = {"general": ("D9", 1), "career": ("D10", 10), "money": ("D9", 2), "marriage": ("D9", 7),
+               "children": ("D7", 5), "education": ("D24", 5), "home_property": ("D4", 4), "mother": ("D12", 4),
+               "father": ("D12", 9), "siblings": ("D3", 3), "wellbeing": ("D9", 1), "foreign_travel": ("D9", 12),
+               "spiritual": ("D9", 9)}
 BENEFICS, MALEFICS = {"Jupiter", "Venus", "Mercury"}, {"Saturn", "Mars", "Rahu", "Ketu"}
 GRAHA_DRISHTI = {"Mars": (4, 7, 8), "Jupiter": (5, 7, 9), "Saturn": (3, 7, 10)}
 STRONG = {"exalted", "moolatrikona", "own sign", "friendly sign"}
@@ -130,6 +135,33 @@ def jaimini_view(chart: dict, topic: str, chara: dict | None) -> dict:
     return result | view.result()
 
 
+def divisional_view(chart: dict, topic: str) -> dict:
+    """How the topic's own divisional chart treats the birth-chart lord of the topic, and its own topic house."""
+    code, house = TOPIC_VARGA[topic]
+    full, view = vargas.varga(chart, code), View()
+    lagna, planets = full["lagna_index"], full["planets"]
+    natal_lord = C.SIGN_LORDS[(chart["lagna"]["sign_index"] + TOPICS[topic][0] - 1) % 12]
+    varga_lord = C.SIGN_LORDS[(lagna + house - 1) % 12]
+    labels = {natal_lord: f"{natal_lord}, birth-chart lord of the topic,"}
+    labels.setdefault(varga_lord, f"{varga_lord}, lord of {code} house {house},")
+    for planet, label in labels.items():
+        view.judge_dignity(label, planets[planet] | {"combust": False})
+        view.judge_house(f"{label} in {code}", planets[planet]["house"])
+    for planet, row in planets.items():
+        if row["house"] == house:
+            view.judge_influence(planet, f"{planet} is in {code} house {house}", house in (3, 6, 10, 11))
+    if natal_lord in vargas.vargottama(chart):
+        view.supports.append(f"{natal_lord} is vargottama")
+    result = {"chart": code, "name": full["name"], "house": house, "lagna": full["lagna"], **view.result()}
+    del result["active_now"]
+    if topic == "money":
+        rows = vargas.varga(chart, "D2")["planets"]
+        result["hora"] = {p: f"{rows[p]['hora_of']}'s hora" for p in dict.fromkeys((natal_lord, "Jupiter", "Venus"))}
+    if "warning" in full:
+        result["warning"] = full["warning"]
+    return result
+
+
 def nakshatra_view(chart: dict, topic: str, dasha: dict | None, transits: dict) -> dict:
     planets, view = chart["planets"], View()
     birth_star = planets["Moon"]["nakshatra_index"]
@@ -167,7 +199,8 @@ def combine(chart: dict, topic: str, dasha: dict | None, chara: dict | None, tra
         raise ValueError(f"Unknown topic '{topic}'. Choose from: {', '.join(TOPICS)}.")
     views = {}
     if chart["time_known"]:
-        views = {"parashari": parashari(chart, topic, dasha), "jaimini": jaimini_view(chart, topic, chara)}
+        views = {"parashari": parashari(chart, topic, dasha), "divisional": divisional_view(chart, topic),
+                 "jaimini": jaimini_view(chart, topic, chara)}
     views["nakshatra"] = nakshatra_view(chart, topic, dasha, transits)
     if not chart["time_known"]:
         agreement = "Birth time unknown: only the nakshatra view is possible, and it is provisional."
@@ -182,4 +215,10 @@ def combine(chart: dict, topic: str, dasha: dict | None, chara: dict | None, tra
         timed = [name for name in ("parashari", "jaimini") if views[name]["active_now"]]
         agreement += {2: " Both dasha systems activate this topic now.", 0: " Neither dasha system activates it now."}.get(
             len(timed), f" Only the {timed[0].title() if timed else ''} dasha activates it now.")
+        varga, refined = views["divisional"], views["divisional"]["lean"]
+        verb = "matches" if refined == first else "is mixed on" if refined == "mixed" else \
+            "adds a clear lean to" if first == "mixed" else "goes against"
+        agreement += f" {varga['chart']} {verb} the Parashari view ({refined})."
+        if "warning" in varga:
+            agreement += " Treat that as tentative: the birth time is close to a change of its lagna."
     return {"topic": topic, **views, "agreement": agreement}

@@ -4,7 +4,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import chart as charts
-from . import jaimini, matching, muhurta, panchang, places, synthesis, transits
+from . import jaimini, matching, muhurta, panchang, places, synthesis, transits, vargas
 from .places import Place
 from .store import Store, StoreError
 
@@ -24,7 +24,7 @@ def parse_time(text: str) -> time:
 
 
 def chart_text(name: str, chart: dict) -> str:
-    return charts.as_text(name, chart) + jaimini.as_text(chart)
+    return charts.as_text(name, chart) + vargas.as_text(chart) + jaimini.as_text(chart)
 
 
 class Service:
@@ -107,7 +107,18 @@ class Service:
         person = self.store.find(owner, args["name"])
         chart = self.store.chart(person)
         return {"name": person["profile"]["name"], "chart": chart, "chart_text": chart_text(person["profile"]["name"], chart),
-                "running_dasha": charts.running_dasha(chart, self.now()), "jaimini": jaimini.summary(chart, self.now())}
+                "running_dasha": charts.running_dasha(chart, self.now()), "jaimini": jaimini.summary(chart, self.now()),
+                "divisional_charts": vargas.all_vargas(chart)}
+
+    def divisional_text(self, owner: str, name: str, code: str) -> str:
+        """One divisional chart as text, for /kundli name D7."""
+        person = self.store.find(owner, name)
+        chart = self.store.chart(person)
+        if code not in vargas.VARGAS:
+            raise ValueError(f"{code} is not available. Choose from: {', '.join(vargas.VARGAS)}.")
+        if not chart["time_known"]:
+            raise ValueError("Divisional charts need a birth time, and this one is unknown.")
+        return f"{person['profile']['name']}\n" + vargas.as_text(chart, (code,)).lstrip()
 
     def delete_profile(self, owner: str, args: dict) -> dict:
         person = self.store.find(owner, args["name"])

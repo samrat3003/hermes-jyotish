@@ -110,5 +110,5 @@ def test_unknown_birth_time_leaves_only_the_nakshatra_view(delhi):
     c = charts.calculate(date(1990, 5, 15), None, delhi)
     daily = transits.daily(c, date(2026, 12, 26), delhi)
     r = synthesis.combine(c, "career", None, None, daily["transits"])
-    assert "parashari" not in r and "jaimini" not in r and "provisional" in r["agreement"]
+    assert "parashari" not in r and "jaimini" not in r and "divisional" not in r and "provisional" in r["agreement"]
     assert jaimini.summary(c, datetime.now(timezone.utc)) is None and jaimini.as_text(c) == ""

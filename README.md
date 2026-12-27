@@ -42,6 +42,7 @@ Each Telegram account sees only the people it saved. To let someone ask about a 
 | Rahu kalam in Chennai tomorrow | Kalas |
 
 Three commands answer without using the model: `/people`, `/kundli name`, `/kaal name or town`.
+`/kundli name D7` shows one divisional chart.
 
 Muhurta activities: marriage, engagement, housewarming, bhumi puja, property, vehicle, business, job, travel, naming,
 starting education, mundan, gold, general.
@@ -67,9 +68,11 @@ model provider you choose.
 - Vimshottari dasha with a 365.25-day year
 - Sunrise: upper edge of the Sun with refraction. Lunar months end at new moon (amanta)
 - Historical time zones and daylight saving are applied; skipped or repeated clock times are questioned
+- Divisional charts: D2, D3, D4, D7, D9, D10, D12, D24 and D60, by the Parashari rules, with houses from each chart's own
+  lagna. A warning appears when 5 minutes' error in birth time would change that lagna. D60 is never used in predictions
 - Jaimini follows K. N. Rao: seven chara karakas, and Chara dasha counted to the sign's lord less one. For Scorpio and
   Aquarius, the co-lord with more planets beside it is used, then the one with the higher degree
-- Predictions combine Parashari, Jaimini and nakshatra views. `engine/synthesis.py` tallies each one's supports and
+- Predictions combine Parashari (with the topic's divisional chart), Jaimini and nakshatra views. `engine/synthesis.py` tallies each one's supports and
   challenges; this keeps answers consistent and is not a classical strength calculation
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld
 - Matching tables differ slightly between schools (Vashya, Yoni, Gana). `engine/matching.py` holds the version used
