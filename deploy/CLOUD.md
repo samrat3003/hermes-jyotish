@@ -62,4 +62,5 @@ Create a bot with @BotFather. Add its token on the agent's Messaging or Channels
 
 - An agent with its own Telegram bot token must keep listening, so expect it to run, and be billed, all day.
 - People's data is in `plugin-data/jyotish` inside the agent's Hermes folder. Take a backup from Settings > Backup.
-- To update the bot, push to GitHub, then run `hermes plugins update jyotish` and restart the gateway.
+- To update the bot, upload the changed files to GitHub, run the install command from step 3 again with `--force` added, copy `deploy/SOUL.md` into
+  the SOUL editor again if it changed, and restart the gateway. Saved people are not touched.

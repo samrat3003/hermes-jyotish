@@ -67,6 +67,10 @@ model provider you choose.
 - Vimshottari dasha with a 365.25-day year
 - Sunrise: upper edge of the Sun with refraction. Lunar months end at new moon (amanta)
 - Historical time zones and daylight saving are applied; skipped or repeated clock times are questioned
+- Jaimini follows K. N. Rao: seven chara karakas, and Chara dasha counted to the sign's lord less one. For Scorpio and
+  Aquarius, the co-lord with more planets beside it is used, then the one with the higher degree
+- Predictions combine Parashari, Jaimini and nakshatra views. `engine/synthesis.py` tallies each one's supports and
+  challenges; this keeps answers consistent and is not a classical strength calculation
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld
 - Matching tables differ slightly between schools (Vashya, Yoni, Gana). `engine/matching.py` holds the version used
 - Muhurta skips Rahu Kalam, Yamagandam, Gulika, Dur Muhurtam, Varjyam, Bhadra, Rikta tithis, Vyatipata and Vaidhriti.

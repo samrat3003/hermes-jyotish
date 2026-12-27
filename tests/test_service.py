@@ -144,3 +144,19 @@ def test_match_muhurta_and_panchang_by_name(service):
     assert w["from"] == "2026-12-24" and w["windows"] and "Ravi Kumar" in w["windows"][0]["people"][0]
     with pytest.raises(ValueError, match="which town"):
         service.panchang(ME, {})
+
+
+def test_reading_combines_the_three_views_for_the_topic(service):
+    service.create_profile(ME, RAVI)
+    r = service.reading(ME, {"name": "ravi", "topic": "marriage"})
+    assert r["combined"]["parashari"]["house"] == 7 and r["combined"]["jaimini"]["karaka"] == "DK"
+    assert r["combined"]["nakshatra"]["birth_star"] and r["jaimini"]["chara_dasha"]["mahadasha"]
+    assert service.reading(ME, {"name": "ravi"})["combined"]["topic"] == "general"
+    with pytest.raises(ValueError, match="Choose from"):
+        service.reading(ME, {"name": "ravi", "topic": "lottery"})
+
+
+def test_charts_saved_before_jaimini_was_added_still_work(service):
+    service.create_profile(ME, RAVI)
+    assert "jaimini" not in json.loads((folder(service) / "chart.json").read_text())
+    assert "Atmakaraka" in service.get_chart(ME, {"name": "ravi"})["chart_text"]

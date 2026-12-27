@@ -4,7 +4,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import chart as charts
-from . import matching, muhurta, panchang, places, transits
+from . import jaimini, matching, muhurta, panchang, places, synthesis, transits
 from .places import Place
 from .store import Store, StoreError
 
@@ -21,6 +21,10 @@ def parse_time(text: str) -> time:
         return time.fromisoformat(text.strip())
     except (ValueError, AttributeError):
         raise ValueError(f"'{text}' is not a 24-hour time in HH:MM form.") from None
+
+
+def chart_text(name: str, chart: dict) -> str:
+    return charts.as_text(name, chart) + jaimini.as_text(chart)
 
 
 class Service:
@@ -55,7 +59,7 @@ class Service:
     def _save(self, owner, profile, folder=None) -> dict:
         chart = self._calculate({"date": profile["birth_date"], "time": profile["birth_time"],
                                  "place": profile["birth_place"], "clock_repeat": profile.get("clock_repeat")})
-        text = charts.as_text(profile["name"], chart)
+        text = chart_text(profile["name"], chart)
         path = self.store.save_person(owner, profile, chart, text, folder)
         return {"saved": profile["name"], "folder": path.name, "birth_place_used": profile["birth_place"],
                 "daily_place_used": (profile.get("current_place") or profile["birth_place"])["label"], "chart_text": text}
@@ -102,8 +106,8 @@ class Service:
     def get_chart(self, owner: str, args: dict) -> dict:
         person = self.store.find(owner, args["name"])
         chart = self.store.chart(person)
-        return {"name": person["profile"]["name"], "chart": chart, "chart_text": charts.as_text(person["profile"]["name"], chart),
-                "running_dasha": charts.running_dasha(chart, self.now())}
+        return {"name": person["profile"]["name"], "chart": chart, "chart_text": chart_text(person["profile"]["name"], chart),
+                "running_dasha": charts.running_dasha(chart, self.now()), "jaimini": jaimini.summary(chart, self.now())}
 
     def delete_profile(self, owner: str, args: dict) -> dict:
         person = self.store.find(owner, args["name"])
@@ -128,7 +132,7 @@ class Service:
 
     # --- readings ----------------------------------------------------------------------------------------------
     def reading(self, owner: str, args: dict) -> dict:
-        """Chart, dasha and transits for a date: the evidence for a prediction or a daily brief."""
+        """Parashari, Jaimini and nakshatra evidence for a topic and date."""
         person = self.store.find(owner, args["name"])
         chart = self.store.chart(person)
         place = self._place(args, "place") or self._home(person)
@@ -140,10 +144,14 @@ class Service:
                  if k in chart}
         if "ashtakavarga" in chart:
             natal["sarvashtakavarga_from_aries"] = chart["ashtakavarga"]["Sarva"]
+        moment = self.now() if on == today else datetime.combine(on, time(12), ZoneInfo(place.tz))
+        jaimini_chart = jaimini.summary(chart, moment)
+        combined = synthesis.combine(chart, args.get("topic") or "general", daily["dasha"],
+                                     (jaimini_chart or {}).get("chara_dasha"), daily["transits"])
         recent = [{k: str(r.get(k, ""))[:400] for k in ("at", "question", "answer")}
                   for r in self.store.history(person, owner, 3)]
         return {"name": person["profile"]["name"], "date": on.isoformat(), "is_today": on == today,
-                "natal": natal, "daily": daily, "recent_interactions": recent}
+                "combined": combined, "jaimini": jaimini_chart, "natal": natal, "daily": daily, "recent_interactions": recent}
 
     def match_charts(self, owner: str, args: dict) -> dict:
         groom, bride = (self.store.find(owner, args[k]) for k in ("groom", "bride"))

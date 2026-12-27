@@ -1,5 +1,6 @@
 """What the model sees for each tool."""
 from .engine.muhurta import ACTIVITIES
+from .engine.synthesis import TOPICS
 
 _S = lambda text: {"type": "string", "description": text}
 _NAME = _S("The person's name, or an unambiguous part of it")
@@ -29,11 +30,14 @@ SCHEMAS = [
     _tool("update_profile", "Correct birth details or set where a person lives now. Recalculates the chart.",
           {"name": _NAME, **_BIRTH}, ["name"]),
     _tool("list_profiles", "List the people this user has saved or been given access to.", {}),
-    _tool("get_chart", "The full birth chart: positions, houses, D9/D10 signs, dashas, ashtakavarga, yogas.",
+    _tool("get_chart", "The full birth chart: positions, houses, D9/D10 signs, dashas, ashtakavarga, yogas, and Jaimini karakas and padas.",
           {"name": _NAME}, ["name"]),
-    _tool("reading", "Birth chart, running dasha, that day's transits, panchang and recent conversations. Call this before "
+    _tool("reading", "Combined Parashari, Jaimini and nakshatra evidence for a topic, with that day's transits, panchang and recent "
+          "conversations. Call this before "
           "every prediction, forecast or daily brief, even when an earlier result is in the conversation: transits change.",
-          {"name": _NAME, "date": _DATE, "place": _S(f"Only if the person is somewhere else that day, {_TOWN}")}, ["name"]),
+          {"name": _NAME, "topic": {"type": "string", "enum": list(TOPICS), "description": "What is being asked. "
+                                    "Use general for a daily brief or a broad question"},
+           "date": _DATE, "place": _S(f"Only if the person is somewhere else that day, {_TOWN}")}, ["name"]),
     _tool("match_charts", "Compare two saved charts for marriage: 36-guna Ashtakoota, Rajju, Vedha, Mangal dosha.",
           {"groom": _NAME, "bride": _NAME}, ["groom", "bride"]),
     _tool("panchang", "Panchang and kalas for a day and town: tithi, nakshatra, Rahu Kalam, Yamagandam, Gulika, Dur Muhurtam, "
