@@ -15,6 +15,8 @@ _BIRTH = {
     "latitude": {"type": "number", "description": "Only if the town is not found; then give all of latitude, longitude, time_zone"},
     "longitude": {"type": "number"}, "time_zone": _S("IANA zone for those coordinates, e.g. Asia/Kolkata"),
     "clock_repeat": {"type": "integer", "enum": [0, 1], "description": "Only if told the time happened twice: 0 first, 1 second"},
+    "gender": {"type": "string", "enum": ["female", "male"], "description": "Only if the user says it; never guess it from a "
+               "name. It only decides whether Stri Jataka is consulted"},
     "current_place": _S(f"Where the person lives now, {_TOWN}. Daily timings use it instead of the birth place"),
 }
 
@@ -32,7 +34,7 @@ SCHEMAS = [
     _tool("list_profiles", "List the people this user has saved or been given access to.", {}),
     _tool("get_chart", "The full birth chart: positions, houses, divisional charts (D2 D3 D4 D7 D9 D10 D12 D24 D60), dashas, ashtakavarga, yogas, and Jaimini karakas and padas.",
           {"name": _NAME}, ["name"]),
-    _tool("reading", "Combined Parashari, divisional chart, Jaimini and nakshatra evidence for a topic, with that day's transits, panchang and recent "
+    _tool("reading", "Weighted Parashari, divisional chart, Jaimini, nakshatra and classical text evidence for a topic, with that day's transits, panchang and recent "
           "conversations. Call this before "
           "every prediction, forecast or daily brief, even when an earlier result is in the conversation: transits change.",
           {"name": _NAME, "topic": {"type": "string", "enum": list(TOPICS), "description": "What is being asked. "

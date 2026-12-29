@@ -2,9 +2,9 @@
 
 Parashari judges the house, its lord and Vimshottari dasha, and the topic's divisional chart refines it. Jaimini judges the chara karaka, arudha pada, rashi drishti
 and Chara dasha. The nakshatra view judges star lords and taras. Each view lists plain facts as supports or challenges.
-The lean is a simple tally to keep answers consistent, not a classical strength calculation."""
+The texts view matches named books' planet-in-house results. The lean is a simple tally to keep answers consistent, not a classical strength calculation."""
 from . import constants as C
-from . import jaimini, vargas
+from . import jaimini, texts, vargas
 from .chart import house_from
 from .transits import tara
 
@@ -23,6 +23,8 @@ TOPIC_VARGA = {"general": ("D9", 1), "career": ("D10", 10), "money": ("D9", 2), 
                "children": ("D7", 5), "education": ("D24", 5), "home_property": ("D4", 4), "mother": ("D12", 4),
                "father": ("D12", 9), "siblings": ("D3", 3), "wellbeing": ("D9", 1), "foreign_travel": ("D9", 12),
                "spiritual": ("D9", 9)}
+# How much each view counts in the consolidated answer. Our own choice, not a classical rule: change it here.
+WEIGHTS = {"parashari": 30, "divisional": 15, "jaimini": 25, "texts": 20, "nakshatra": 10}
 BENEFICS, MALEFICS = {"Jupiter", "Venus", "Mercury"}, {"Saturn", "Mars", "Rahu", "Ketu"}
 GRAHA_DRISHTI = {"Mars": (4, 7, 8), "Jupiter": (5, 7, 9), "Saturn": (3, 7, 10)}
 STRONG = {"exalted", "moolatrikona", "own sign", "friendly sign"}
@@ -162,6 +164,33 @@ def divisional_view(chart: dict, topic: str) -> dict:
     return result
 
 
+def texts_view(chart: dict, topic: str, gender: str | None) -> dict:
+    found, view = texts.view(chart, topic, gender), View()
+    view.supports, view.challenges = found["supports"], found["challenges"]
+    result = found | view.result()
+    del result["active_now"]
+    return result
+
+
+def consolidate(views: dict) -> dict:
+    """One weighted result. Each view gives a balance from -1 to +1; views with nothing to say are left out."""
+    parts = {}
+    for name, view in views.items():
+        for_it, against = len(view["supports"]), len(view["challenges"])
+        if for_it + against:
+            parts[name] = (for_it - against) / (for_it + against + 1)  # the +1 keeps a single fact from being decisive
+    total = sum(WEIGHTS[name] for name in parts)
+    if not total:
+        return {"lean": "mixed", "balance": 0, "firmness": "weak", "for": [], "against": [], "weights_percent": {}}
+    balance = sum(WEIGHTS[name] * value for name, value in parts.items()) / total
+    lean = "supportive" if balance >= 0.2 else "challenging" if balance <= -0.2 else "mixed"
+    helping, opposing = ([n for n, v in parts.items() if way * v >= 0.2] for way in (1, -1))
+    clash = helping and opposing
+    firmness = "firm" if abs(balance) >= 0.4 and not clash and len(parts) > 1 else "moderate" if abs(balance) >= 0.2 else "weak"
+    return {"lean": lean, "balance": round(balance, 2), "firmness": firmness, "for": helping, "against": opposing,
+            "weights_percent": {name: round(100 * WEIGHTS[name] / total) for name in parts}}
+
+
 def nakshatra_view(chart: dict, topic: str, dasha: dict | None, transits: dict) -> dict:
     planets, view = chart["planets"], View()
     birth_star = planets["Moon"]["nakshatra_index"]
@@ -194,13 +223,14 @@ def nakshatra_view(chart: dict, topic: str, dasha: dict | None, transits: dict) 
     return result | view.result()
 
 
-def combine(chart: dict, topic: str, dasha: dict | None, chara: dict | None, transits: dict) -> dict:
+def combine(chart: dict, topic: str, dasha: dict | None, chara: dict | None, transits: dict,
+            gender: str | None = None) -> dict:
     if topic not in TOPICS:
         raise ValueError(f"Unknown topic '{topic}'. Choose from: {', '.join(TOPICS)}.")
     views = {}
     if chart["time_known"]:
         views = {"parashari": parashari(chart, topic, dasha), "divisional": divisional_view(chart, topic),
-                 "jaimini": jaimini_view(chart, topic, chara)}
+                 "jaimini": jaimini_view(chart, topic, chara), "texts": texts_view(chart, topic, gender)}
     views["nakshatra"] = nakshatra_view(chart, topic, dasha, transits)
     if not chart["time_known"]:
         agreement = "Birth time unknown: only the nakshatra view is possible, and it is provisional."
@@ -221,4 +251,4 @@ def combine(chart: dict, topic: str, dasha: dict | None, chara: dict | None, tra
         agreement += f" {varga['chart']} {verb} the Parashari view ({refined})."
         if "warning" in varga:
             agreement += " Treat that as tentative: the birth time is close to a change of its lagna."
-    return {"topic": topic, **views, "agreement": agreement}
+    return {"topic": topic, "consolidated": consolidate(views), "agreement": agreement, **views}

@@ -78,6 +78,7 @@ class Service:
         return self._save(owner, {
             "name": name, "birth_date": parse_date(args["birth_date"]).isoformat(),
             "birth_time": args.get("birth_time") or None, "clock_repeat": args.get("clock_repeat"),
+            "gender": args.get("gender"),
             "birth_place": birth_place.as_dict(), "current_place": current.as_dict() if current else None,
             "created": self.now().isoformat(timespec="seconds")})
 
@@ -86,7 +87,7 @@ class Service:
         if not person["owned"]:
             raise StoreError("Only the account that created this profile can change it.")
         profile = dict(person["profile"])
-        for key in ("birth_date", "birth_time", "clock_repeat"):
+        for key in ("birth_date", "birth_time", "clock_repeat", "gender"):
             if args.get(key) is not None:
                 profile[key] = args[key]
         if args.get("birth_time_unknown"):
@@ -158,7 +159,8 @@ class Service:
         moment = self.now() if on == today else datetime.combine(on, time(12), ZoneInfo(place.tz))
         jaimini_chart = jaimini.summary(chart, moment)
         combined = synthesis.combine(chart, args.get("topic") or "general", daily["dasha"],
-                                     (jaimini_chart or {}).get("chara_dasha"), daily["transits"])
+                                     (jaimini_chart or {}).get("chara_dasha"), daily["transits"],
+                                     person["profile"].get("gender"))
         recent = [{k: str(r.get(k, ""))[:400] for k in ("at", "question", "answer")}
                   for r in self.store.history(person, owner, 3)]
         return {"name": person["profile"]["name"], "date": on.isoformat(), "is_today": on == today,

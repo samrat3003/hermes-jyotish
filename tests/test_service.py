@@ -160,3 +160,12 @@ def test_charts_saved_before_jaimini_was_added_still_work(service):
     service.create_profile(ME, RAVI)
     assert "jaimini" not in json.loads((folder(service) / "chart.json").read_text())
     assert "Atmakaraka" in service.get_chart(ME, {"name": "ravi"})["chart_text"]
+
+
+def test_gender_is_optional_and_only_adds_stri_jataka(service):
+    service.create_profile(ME, SITA)
+    books = lambda: service.reading(ME, {"name": "sita", "topic": "marriage"})["combined"]["texts"]["books_used"]
+    assert "Stri Jataka" not in books()
+    service.update_profile(ME, {"name": "sita", "gender": "female"})
+    assert "Stri Jataka" in books()
+    assert service.reading(ME, {"name": "sita"})["combined"]["consolidated"]["weights_percent"]
