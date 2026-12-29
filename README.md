@@ -76,6 +76,9 @@ model provider you choose.
   nakshatra 10%.
   Change `WEIGHTS` in `engine/synthesis.py` to suit yourself. The books are listed in `docs/SOURCES.md`. `engine/synthesis.py` tallies each one's supports and
   challenges; this keeps answers consistent and is not a classical strength calculation
+- A running mahadasha or antardasha linked to the topic counts in the Parashari and Jaimini scores, one fact each. The
+  Vimshottari lord is judged by sign, house and combustion, and the Chara dasha sign by the benefics and malefics in or
+  aspecting it. Pratyantardasha is used for timing only
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld
 - Matching tables differ slightly between schools (Vashya, Yoni, Gana). `engine/matching.py` holds the version used
 - Muhurta skips Rahu Kalam, Yamagandam, Gulika, Dur Muhurtam, Varjyam, Bhadra, Rikta tithis, Vyatipata and Vaidhriti.

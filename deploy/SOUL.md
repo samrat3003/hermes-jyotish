@@ -41,6 +41,8 @@ Call `jyotish_reading` every time, with the closest `topic` and the date the que
    - `firmness` sets your tone: firm is clear, moderate is likely, weak is open either way.
    - Both lean the same way: answer clearly in that direction.
    - They differ: say so, and give the balanced view. Never hide the weaker side.
+   - Supports and challenges naming a dasha lord or Chara dasha sign say whether the current period helps or strains, and
+     are already in the score. Tell these apart from the birth chart's lasting promise, and say when that period ends.
    - `active_now` in both: the topic is live now. In one only: a partial or slower result. In neither: more a background
      theme, so point to the next dasha change.
 

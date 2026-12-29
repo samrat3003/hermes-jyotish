@@ -1,8 +1,10 @@
 """Evidence for one topic from separate views, and whether they agree.
 
-Parashari judges the house, its lord and Vimshottari dasha, and the topic's divisional chart refines it. Jaimini judges the chara karaka, arudha pada, rashi drishti
-and Chara dasha. The nakshatra view judges star lords and taras. Each view lists plain facts as supports or challenges.
-The texts view matches named books' planet-in-house results, and Lal Kitab is kept apart because its rules differ. The lean is a simple tally to keep answers consistent, not a classical strength calculation."""
+Parashari judges the house, its lord and Vimshottari dasha, and the topic's divisional chart refines it. Jaimini judges
+the chara karaka, arudha pada, rashi drishti and Chara dasha. A running mahadasha or antardasha that is linked to the
+topic adds one fact each to its view, by the strength of its lord or, in Jaimini, the planets influencing its sign. The nakshatra view judges star lords and taras. Each view lists plain facts as supports or challenges.
+The texts view matches named books' planet-in-house results, and Lal Kitab is kept apart because its rules differ.
+The lean is a simple tally to keep answers consistent, not a classical strength calculation."""
 from . import constants as C
 from . import jaimini, texts, vargas
 from .chart import house_from
@@ -60,6 +62,12 @@ class View:
         elif house in (6, 8, 12):
             self.challenges.append(f"{label} is in house {house}")
 
+    def judge_period(self, label, good, bad, why):
+        """One fact for a running period, however many reasons it has, so that timing cannot swamp the birth chart."""
+        if good != bad:
+            (self.supports if good > bad else self.challenges).append(
+                f"{label} is {'favourable' if good > bad else 'difficult'}: {why}")
+
     def judge_influence(self, planet, text, tolerant=False):
         if planet in BENEFICS:
             self.supports.append(text)
@@ -70,6 +78,18 @@ class View:
         balance = len(self.supports) - len(self.challenges)
         lean = "supportive" if balance >= 2 else "challenging" if balance <= -2 else "mixed"
         return {"lean": lean, "supports": self.supports, "challenges": self.challenges, "active_now": self.active_now}
+
+
+def lord_strength(planets: dict, lord: str) -> tuple[int, int, str]:
+    """Points for and against a dasha lord from sign, house and combustion. Nodes take the dignity of their sign's lord."""
+    row, judged = planets[lord], View()
+    if lord in ("Rahu", "Ketu"):
+        ruler = C.SIGN_LORDS[row["sign_index"]]
+        judged.judge_dignity(f"its sign lord {ruler}", planets[ruler])
+    else:
+        judged.judge_dignity("it", row)
+    judged.judge_house("it", row["house"])
+    return len(judged.supports), len(judged.challenges), ", ".join(judged.supports + judged.challenges)
 
 
 def parashari(chart: dict, topic: str, dasha: dict | None) -> dict:
@@ -97,10 +117,20 @@ def parashari(chart: dict, topic: str, dasha: dict | None) -> dict:
     bindus = chart["ashtakavarga"]["Sarva"][sign]
     if bindus >= 30 or bindus <= 25:
         (view.supports if bindus >= 30 else view.challenges).append(f"house {house} has {bindus} sarvashtakavarga bindus")
+    for node in ("Rahu", "Ketu"):  # a node also gives the results of the lord of its sign
+        ruler = C.SIGN_LORDS[planets[node]["sign_index"]]
+        if ruler in linked:
+            linked.setdefault(node, f"acts for {ruler}, which {linked[ruler]}")
     for level in ("mahadasha", "antardasha", "pratyantardasha"):
         running = (dasha or {}).get(level)
-        if running and running["lord"] in linked:
-            view.active_now.append(f"{running['lord']} {level} until {running['end']}: {linked[running['lord']]}")
+        if not running or running["lord"] not in linked:
+            continue
+        lord_now = running["lord"]
+        view.active_now.append(f"{lord_now} {level} until {running['end']}: {linked[lord_now]}")
+        # A strong 6th or 8th lord is not plainly good for marriage or wellbeing, so that period is reported, not scored.
+        unclear = topic != "career" and linked[lord_now].endswith(("related house 6", "related house 8"))
+        if level != "pratyantardasha" and not unclear:
+            view.judge_period(f"{lord_now}, {level} lord until {running['end']},", *lord_strength(planets, lord_now))
     return {"house": house, "sign": C.SIGNS[sign], "lord": lord, **view.result()}
 
 
@@ -129,11 +159,21 @@ def jaimini_view(chart: dict, topic: str, chara: dict | None) -> dict:
         running = (chara or {}).get(level)
         if not running:
             continue
+        active = False
         for name, target in targets.items():
             link = "holds" if running["sign_index"] == target else \
                 "aspects" if target in jaimini.aspected_signs(running["sign_index"]) else ""
             if link:
                 view.active_now.append(f"{running['sign']} Chara {level} until {running['end']}: {link} {name}")
+                active = True
+        if active:
+            now = running["sign_index"]
+            near = [p for p, row in planets.items()
+                    if row["sign_index"] == now or now in jaimini.aspected_signs(row["sign_index"])]
+            good, bad = ([p for p in near if p in group] for group in (BENEFICS, MALEFICS))
+            why = "; ".join(f"{kind} {', '.join(found)} in or aspecting the sign"
+                            for kind, found in (("benefics", good), ("malefics", bad)) if found)
+            view.judge_period(f"{running['sign']} Chara {level} until {running['end']}", len(good), len(bad), why)
     return result | view.result()
 
 
