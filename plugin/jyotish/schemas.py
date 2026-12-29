@@ -34,7 +34,7 @@ SCHEMAS = [
     _tool("list_profiles", "List the people this user has saved or been given access to.", {}),
     _tool("get_chart", "The full birth chart: positions, houses, divisional charts (D2 D3 D4 D7 D9 D10 D12 D24 D60), dashas, ashtakavarga, yogas, and Jaimini karakas and padas.",
           {"name": _NAME}, ["name"]),
-    _tool("reading", "Weighted Parashari, divisional chart, Jaimini, nakshatra and classical text evidence for a topic, with that day's transits, panchang and recent "
+    _tool("reading", "Weighted Parashari, divisional chart, Jaimini, nakshatra, classical text and Lal Kitab evidence for a topic, with that day's transits, panchang and recent "
           "conversations. Call this before "
           "every prediction, forecast or daily brief, even when an earlier result is in the conversation: transits change.",
           {"name": _NAME, "topic": {"type": "string", "enum": list(TOPICS), "description": "What is being asked. "

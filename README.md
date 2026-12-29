@@ -72,7 +72,8 @@ model provider you choose.
   lagna. A warning appears when 5 minutes' error in birth time would change that lagna. D60 is never used in predictions
 - Jaimini follows K. N. Rao: seven chara karakas, and Chara dasha counted to the sign's lord less one. For Scorpio and
   Aquarius, the co-lord with more planets beside it is used, then the one with the higher degree
-- Predictions weigh Parashari 30%, the topic's divisional chart 15%, Jaimini 25%, books 20% and nakshatra 10%.
+- Predictions weigh Parashari 28%, the topic's divisional chart 12%, Jaimini 25%, classical books 15%, Lal Kitab 10% and
+  nakshatra 10%.
   Change `WEIGHTS` in `engine/synthesis.py` to suit yourself. The books are listed in `docs/SOURCES.md`. `engine/synthesis.py` tallies each one's supports and
   challenges; this keeps answers consistent and is not a classical strength calculation
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld

@@ -16,7 +16,8 @@ def person(delhi):
 
 def chart_with(**changes):
     """Only the planets named, each as a house or (house, dignity), plus the Sun and Moon out of the way in the 8th."""
-    planets = {p: {"house": 0, "dignity": "neutral sign", "combust": False, "longitude": lon} for p, lon in LONGITUDES.items()}
+    planets = {p: {"house": 0, "dignity": "neutral sign", "combust": False, "longitude": lon,
+                   "sign_index": lon // 30} for p, lon in LONGITUDES.items()}
     chart = {"planets": {}}
     for planet, spec in changes.items():
         house, dignity = spec if isinstance(spec, tuple) else (spec, "neutral sign")
@@ -26,9 +27,9 @@ def chart_with(**changes):
     return chart
 
 
-@pytest.mark.parametrize("book", texts.BOOKS)
+@pytest.mark.parametrize("book", [*texts.BOOKS, "Lal Kitab"])
 def test_tables_are_complete_and_use_known_topics(book):
-    for planet, row in texts.BOOKS[book].items():
+    for planet, row in (texts.BOOKS | {"Lal Kitab": texts.LAL_KITAB})[book].items():
         assert planet in C.PLANETS and len(row.split("|")) == 12, (book, planet)
         for house in range(1, 13):
             for word in row.split("|")[house - 1].split():
@@ -44,7 +45,7 @@ def test_known_results():
 
 def test_same_reading_in_two_books_counts_once():
     v = texts.view(chart_with(Mars=7), "marriage", "female")
-    assert v["challenges"] == ["Phaladeepika and Stri Jataka: Mars in house 7 strains marriage"]
+    assert v["challenges"] == ["Phaladeepika, Chamatkar Chintamani and Stri Jataka: Mars in house 7 strains marriage"]
 
 
 @pytest.mark.parametrize("gender", [None, "male"])
@@ -73,13 +74,40 @@ def test_books_that_disagree_are_named():
     assert texts.view(chart_with(Rahu=7), "marriage")["books_disagree_on"] == ["Rahu"]
 
 
+def test_chamatkar_sign_exceptions():
+    chart = chart_with(Moon=1)
+    chart["planets"]["Moon"]["sign_index"] = 3
+    read = lambda: texts.view(chart, "wellbeing")
+    assert any("Chamatkar" in f for f in read()["supports"])
+    chart["planets"]["Moon"]["sign_index"] = 6
+    assert any("Chamatkar" in f for f in read()["challenges"])
+
+
+def test_missing_chamatkar_readings_stay_blank():
+    assert texts.effects("Chamatkar Chintamani", "Moon", 10) == {} == texts.effects("Chamatkar Chintamani", "Saturn", 4)
+
+
+def test_lal_kitab_goes_by_house_and_ignores_sign_strength():
+    good = texts.lal_kitab_view(chart_with(Saturn=(7, "debilitated")), "marriage")
+    assert good["supports"] == ["Lal Kitab: Saturn in house 7 (its exalted house) helps marriage"]
+    bad = texts.lal_kitab_view(chart_with(Jupiter=(10, "exalted")), "money")
+    assert bad["challenges"] == ["Lal Kitab: Jupiter in house 10 (its debilitated house) strains money"]
+    assert all(not texts.LAL_KITAB_STRONG[p] & texts.LAL_KITAB_WEAK[p] for p in C.PLANETS)
+
+
+def test_lal_kitab_can_disagree_with_the_classical_books():
+    chart = chart_with(Mars=7)
+    assert texts.view(chart, "marriage")["challenges"] and texts.lal_kitab_view(chart, "marriage")["supports"]
+
+
 def test_nothing_harmful_reaches_the_reader(person):
     banned = ("death", "die", "widow", "chast", "prostitut", "menses", "adulter", "barren", "short life", "kill")
     for topic in synthesis.TOPICS:
         for planet in C.PLANETS:
             for house in range(1, 13):
                 v = texts.view(chart_with(**{planet: house}), topic, "female")
-                said = " ".join(v["supports"] + v["challenges"] + v["softened"]).lower()
+                lal = texts.lal_kitab_view(chart_with(**{planet: house}), topic)
+                said = " ".join(v["supports"] + v["challenges"] + v["softened"] + lal["supports"] + lal["challenges"]).lower()
                 assert not any(word in said for word in banned)
 
 
