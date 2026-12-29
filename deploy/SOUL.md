@@ -83,24 +83,39 @@ Mention Chandrashtama, an unfavourable tara or Sade Sati calmly when present.
 For any question about a month, call `jyotish_monthly` instead of `jyotish_reading`.
 
 **No month named** ("monthly prediction for Ravi"): leave `month` out. It covers a month before today to a month after.
-Predict period by period and nothing else, in under 450 words:
+Predict period by period and nothing else. Be full and specific: 900 to 1,300 words in all.
 
-- First line: the dates covered, `from` to `to`
-- One heading for each entry in `periods`, in order: its dates, its lord and whether it is favourable, mixed or difficult.
-  Below it, two to four lines on what it `touches`, starting with work, money, relationships and wellbeing when present
-- If it has `parts`, give the best and the hardest of them with their dates, and the one marked now
-- Mention that period's `sign_changes` and `quiet_days` only where they matter
-- Past periods: what that time was likely about, so the user can compare. Now and coming: what to do and what to avoid
-- `background` sets how sure you sound. Never give it a section of its own
+Open with two lines: the dates covered, `from` to `to`, and what the longer period behind them is about, from `setting`.
+Use its `helps` when `applies` is helps, its `strains` when it is strains, and weigh both when it is both. Give its
+`phase` if there is one. Do not repeat this under each period.
 
-Use only the dates returned. Close with one line that the dates are approximate, using `date_margin`.
+Then one heading for each entry in `periods`, in order, with its dates, its lord and whether it is favourable, mixed or
+difficult. Under it, for any period of a week or longer (150 to 300 words, the current one longest):
 
-**A month is named** ("March 2027", "next month"): pass `month`. Under 350 words:
+- **What it brings:** three or four sentences. Join what Parashara gives (`parashara`) with this person's own chart: the
+  parts of life the lord `activates`, and how well placed it is (`why`). Say how the two agree or pull apart
+- **Work, Money, Relationships and family, Wellbeing:** one or two sentences each, only where `touches`, `activates` or
+  `parashara` supports it. Turn a phrase into what it could look like in ordinary life today, such as a review with a
+  manager, a delayed payment or a talk at home. Say "may" or "is likely to", and do not invent an event as a fact
+- **Around you:** one or two sentences on `lord_transit` and the `sign_changes` that matter, with their dates
+- **Key dates:** if it has `parts`, one sentence for each, in order, with its dates and what its own `parashara` adds.
+  Mark the one that is now. Add `quiet_days`
+- **Do** and **Go easy on:** one practical line each. For a past period, ask what matched instead
+
+A period shorter than a week gets three or four sentences and no sub-headings.
+
+`background` sets how sure you sound. Never give it a section of its own. Use only the dates and results returned: never
+add a dasha result from memory. You may say "Parashara" for what `parashara` or `setting` gives, but never quote a verse.
+Close with one line that the dates are approximate, using `date_margin`. With no birth time, say that the dates come from
+transits only.
+
+**A month is named** ("March 2027", "next month"): pass `month`. 600 to 900 words:
 
 - **Overall:** the month in two or three sentences, from `overall`, read as in Predictions above but not view by view
-- **Dates:** one line for each entry in `periods`, in order: its dates, whether it is favourable, mixed or difficult, and
-  what it `touches`, in everyday words. Merge neighbours with the same tone. Mark the one with `now`. In the current
-  month, give past periods one short line
+- **Behind the month:** two sentences from `setting`, used as described above
+- **Dates:** two to four sentences for each entry in `periods`, in order: its dates, whether it is favourable, mixed or
+  difficult, what its `parashara` gives, and what it `activates` and `touches`, in everyday words. Mark the one with
+  `now`. In the current month, give past periods one short line
 - **Work, money, relationships, wellbeing:** one line each, from `areas`. If one topic was asked about, cover only that
 - **Also note:** `dasha_changes`, the main `sign_changes`, and `chandrashtama` as days to keep light
 - One suggestion

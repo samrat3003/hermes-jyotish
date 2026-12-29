@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 from . import constants as C
 from . import ephemeris as eph
-from . import jaimini, synthesis, transits
+from . import dasha_texts, jaimini, synthesis, transits
 from .chart import NAK, YEAR, dashas, divide, house_from, running_dasha
 from .places import Place
 
@@ -49,19 +49,57 @@ def margin_text(chart: dict) -> str:
     return f"Period dates move by about {margin_days(chart)} days for each minute the birth time is out."
 
 
-def periods(chart: dict, start: datetime, end: datetime, now: datetime, topic: str, tz: ZoneInfo) -> list[dict]:
-    topics = [t for t in (synthesis.TOPICS if topic == "general" else (topic,)) if t != "general"]
-    links = {t: synthesis.dasha_links(chart, t) for t in topics}
-    found = []
-    for row in windows(chart, start, end):
-        lord = row["lords"][-1]
-        good, bad, why = synthesis.lord_strength(chart["planets"], lord)
-        found.append({
-            "start": f"{row['start'].astimezone(tz):%Y-%m-%d}", "end": f"{row['end'].astimezone(tz) - timedelta(seconds=1):%Y-%m-%d}",
-            "now": row["start"] <= now < row["end"], "lord": lord, "level": LEVELS[len(row["lords"]) - 1],
-            "within": " / ".join(row["lords"]), "tone": "favourable" if good > bad else "difficult" if bad > good else "mixed",
-            "why": why or "neutral by sign and house", "touches": {t: links[t][lord] for t in topics if lord in links[t]}})
+TONES = {1: "favourable", 0: "mixed", -1: "difficult"}
+sign_of = lambda n: (n > 0) - (n < 0)
+
+
+def detail(chart: dict, row: dict, links: dict) -> dict:
+    """What one period's lord does in this chart, and what Parashara says of the period."""
+    lord, main, planets = row["lords"][-1], row["lords"][-2], chart["planets"]
+    good, bad, why = synthesis.lord_strength(planets, lord)
+    said = dasha_texts.result(*dasha_texts.cell(
+        dasha_texts.PRATYANTAR if len(row["lords"]) == 3 else dasha_texts.SOOKSHMA, main, lord))
+    judged = sign_of(good - bad)
+    return {"lord": lord, "tone": TONES[sign_of(judged + dasha_texts.lean(said))], "chart_tone": TONES[judged],
+            "why": why or "neutral by sign and house", "parashara": said,
+            "touches": {t: found[lord] for t, found in links.items() if lord in found}}
+
+
+def lord_transit(chart: dict, lord: str, row: dict) -> dict:
+    """Where the period's lord is travelling halfway through it."""
+    sign = int(eph.longitude(lord, eph.to_jd(row["start"] + (row["end"] - row["start"]) / 2)) // 30)
+    from_moon = house_from(sign, chart["planets"]["Moon"]["sign_index"])
+    at = house_from(sign, chart["lagna"]["sign_index"])
+    found = {"sign": C.SIGNS[sign], "house_from_lagna": at, "about": dasha_texts.HOUSES[at],
+             "house_from_moon": from_moon, "supportive_from_moon": from_moon in C.GOCHARA_GOOD[lord]}
+    return found | ({"ashtakavarga_bindus": chart["ashtakavarga"][lord][sign]} if lord in C.SEVEN else {})
+
+
+def setting(chart: dict, start: datetime, end: datetime, tz: ZoneInfo) -> list[dict]:
+    """The mahadasha and antardasha behind the shorter periods, with what Parashara says of them."""
+    planets, found = chart["planets"], []
+    for depth, level in ((1, "mahadasha"), (2, "antardasha")):
+        for row in windows(chart, start, end, depth=depth):
+            main, lord = row["lords"][0], row["lords"][-1]
+            cell = dasha_texts.split(dasha_texts.MAHA[lord]) if depth == 1 else dasha_texts.cell(dasha_texts.ANTAR, main, lord)
+            side, why = dasha_texts.placement(planets, lord, main, synthesis.lord_strength(planets, lord))
+            phase = dasha_texts.MAHA_PHASE.get(lord) if depth == 1 else dasha_texts.ANTAR_PHASE.get((main, lord))
+            found.append({"level": level, "lords": " / ".join(row["lords"]), "since": f"{row['full'][0].astimezone(tz):%Y-%m-%d}",
+                          "until": f"{row['full'][1].astimezone(tz):%Y-%m-%d}", **dasha_texts.result(*cell), "applies": side,
+                          "why": why, "activates": dasha_texts.activates(chart, lord), **({"phase": phase} if phase else {})})
     return found
+
+
+def topic_links(chart: dict, topic: str) -> dict:
+    return {t: synthesis.dasha_links(chart, t) for t in (synthesis.TOPICS if topic == "general" else (topic,)) if t != "general"}
+
+
+def periods(chart: dict, start: datetime, end: datetime, now: datetime, topic: str, tz: ZoneInfo) -> list[dict]:
+    links = topic_links(chart, topic)
+    return [{"start": f"{row['start'].astimezone(tz):%Y-%m-%d}",
+             "end": f"{row['end'].astimezone(tz) - timedelta(seconds=1):%Y-%m-%d}", "now": row["start"] <= now < row["end"],
+             "level": LEVELS[len(row["lords"]) - 1], "within": " / ".join(row["lords"]), **detail(chart, row, links),
+             "activates": dasha_texts.activates(chart, row["lords"][-1])} for row in windows(chart, start, end)]
 
 
 def around(chart: dict, today: date, place: Place, now: datetime, topic: str, gender: str | None) -> dict:
@@ -85,23 +123,19 @@ def around(chart: dict, today: date, place: Place, now: datetime, topic: str, ge
     if not chart["time_known"]:
         return result | {"periods": [], "note": NO_TIME, "sign_changes": moves, "chandrashtama": quiet}
 
-    links = {t: synthesis.dasha_links(chart, t)
-             for t in (synthesis.TOPICS if topic == "general" else (topic,)) if t != "general"}
+    links = topic_links(chart, topic)
     day = lambda moment: f"{moment.astimezone(tz):%Y-%m-%d}"
 
     def describe(row):
-        lord = row["lords"][-1]
-        good, bad, why = synthesis.lord_strength(chart["planets"], lord)
-        return {"start": day(row["start"]), "end": min(day(row["end"]), last.isoformat()), "lord": lord,
+        return {"start": day(row["start"]), "end": min(day(row["end"]), last.isoformat()),
                 "when": "now" if row["start"] <= now < row["end"] else "past" if row["end"] <= now else "coming",
-                "tone": "favourable" if good > bad else "difficult" if bad > good else "mixed",
-                "why": why or "neutral by sign and house",
-                "touches": {t: found[lord] for t, found in links.items() if lord in found}}
+                **detail(chart, row, links)}
 
     rows = []
     for row in windows(chart, start, end, depth=3):
         shown = describe(row)
-        shown |= {"within": " / ".join(row["lords"]), "runs_from": day(row["full"][0]), "runs_to": day(row["full"][1]),
+        shown |= {"activates": dasha_texts.activates(chart, shown["lord"]), "lord_transit": lord_transit(chart, shown["lord"], row),
+                  "within": " / ".join(row["lords"]), "runs_from": day(row["full"][0]), "runs_to": day(row["full"][1]),
                   "sign_changes": [m for m in moves if day(row["start"]) <= m["date"] and
                                    (m["date"] < day(row["end"]) or row["end"] == end)],
                   "quiet_days": [q for q in quiet if row["start"] <= datetime.strptime(q["start"], "%Y-%m-%d %H:%M")
@@ -109,7 +143,7 @@ def around(chart: dict, today: date, place: Place, now: datetime, topic: str, ge
         if (row["end"] - row["start"]).days > LONG:
             shown["parts"] = [describe(part) for part in windows(chart, row["start"], row["end"], depth=4)]
         rows.append(shown)
-    return result | {"periods": rows, "date_margin": margin_text(chart),
+    return result | {"setting": setting(chart, start, end, tz), "periods": rows, "date_margin": margin_text(chart),
                      "dasha_changes": dasha_changes(chart, start, end, tz)}
 
 
@@ -187,7 +221,7 @@ def reading(chart: dict, first: date, place: Place, now: datetime, topic: str, g
             active = [f for view in ("parashari", "jaimini") for f in found.get(view, {}).get("active_now", [])]
             result["areas"][area] = {**{k: found["consolidated"][k] for k in ("lean", "firmness")}, "active_now": active}
     if chart["time_known"]:
-        result |= {"dasha": vim, "chara_dasha": chara, "periods": periods(chart, start, end, now, topic, tz),
+        result |= {"dasha": vim, "chara_dasha": chara, "setting": setting(chart, start, end, tz), "periods": periods(chart, start, end, now, topic, tz),
                    "dasha_changes": dasha_changes(chart, start, end, tz),
                    "date_margin": margin_text(chart)}
     else:

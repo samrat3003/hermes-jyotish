@@ -83,6 +83,8 @@ model provider you choose.
   Vimshottari lord is judged by sign, house and combustion, and the Chara dasha sign by the benefics and malefics in or
   aspecting it. Pratyantardasha is used for timing only
 - Around today, the periods are pratyantardashas, and one longer than 30 days is also cut at its sookshma dashas
+- Each period carries the results Parashara gives for that pair of lords (`engine/dasha_texts.py`). Its tone adds two votes:
+  how strong the lord is in the birth chart, and whether Parashara's result helps or strains. If they differ it is mixed
 - A named month is split at pratyantardasha or sookshma dasha changes, whichever gives ten periods or
   fewer. These dates are sensitive: one minute of birth time can move them by days, and the reading says by how many
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld

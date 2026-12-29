@@ -11,6 +11,20 @@ They were worked out from these books. The books' own text is not in this reposi
 | Stri Jataka (Female Horoscopy), 1931 | Seven planets, chapter 9 | Consulted only when a profile says female |
 | The Rahu Ketu Experience, Prash Trivedi, Sagar Publications | Rahu and Ketu, chapter 12 | A modern copyrighted work |
 
+## Dasha results
+
+`plugin/jyotish/engine/dasha_texts.py` holds results for dasha periods from Brihat Parashara Hora Shastra: chapter 47
+(mahadasha), 52 to 60 (antardasha), 61 (pratyantardasha) and 62 (sookshma dasha). They are short modern phrases of our own,
+worked out from the Sanskrit verses and glosses at enjoylearningsanskrit.com, not from a published English translation.
+
+- The verse order gives the planets where a verse does not name them, or where a copy is garbled
+- Chapter 57, verses 1 to 5, is read as Saturn in Saturn, because its exaltation sign there is Libra. The site's gloss says
+  Rahu
+- Mercury in the periods of the Moon, Rahu and Ketu is called only "saumya" in the verses, and is read as Mercury
+- Some antardasha pairs have no strains listed. None were found for Sun-Jupiter, Sun-Mercury and Ketu-Venus. The same
+  is true of Moon-Saturn, Mercury-Jupiter and Ketu-Mercury, where the source is brief or unclear
+- Not checked by a Sanskrit scholar or against other editions, which number and word some verses differently
+
 ## Left out on purpose
 
 - Lifespan, death, widowhood, disease and deformity
