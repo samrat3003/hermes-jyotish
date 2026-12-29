@@ -36,12 +36,14 @@ Each Telegram account sees only the people it saved. To let someone ask about a 
 | Create a profile for Ravi Kumar, 15 May 1990, 10:30 am, Vijayawada | Saves the birth chart |
 | How is Ravi's career this year? | Prediction from chart, dasha and transits |
 | Daily brief for Ravi | Today's brief |
+| Monthly prediction for Ravi, or Ravi's March 2027 | The month overall, with dates from his dasha periods |
 | Send me Ravi's brief every day at 6:30 | Scheduled direct message |
 | Match Ravi and Sita | 36 gunas, Rajju, Vedha, Mangal dosha |
 | Good time to buy a car in Hyderabad next month for Ravi | Muhurta windows |
 | Rahu kalam in Chennai tomorrow | Kalas |
 
-Three commands answer without using the model: `/people`, `/kundli name`, `/kaal name or town`.
+Four commands answer without using the model: `/people`, `/kundli name`, `/month name`, `/kaal name or town`.
+`/month name next` or `/month name 2027-03` shows the dates for another month.
 `/kundli name D7` shows one divisional chart.
 
 Muhurta activities: marriage, engagement, housewarming, bhumi puja, property, vehicle, business, job, travel, naming,
@@ -79,6 +81,8 @@ model provider you choose.
 - A running mahadasha or antardasha linked to the topic counts in the Parashari and Jaimini scores, one fact each. The
   Vimshottari lord is judged by sign, house and combustion, and the Chara dasha sign by the benefics and malefics in or
   aspecting it. Pratyantardasha is used for timing only
+- A monthly prediction splits the month at pratyantardasha or sookshma dasha changes, whichever gives ten periods or
+  fewer. These dates are sensitive: one minute of birth time can move them by days, and the reading says by how many
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld
 - Matching tables differ slightly between schools (Vashya, Yoni, Gana). `engine/matching.py` holds the version used
 - Muhurta skips Rahu Kalam, Yamagandam, Gulika, Dur Muhurtam, Varjyam, Bhadra, Rikta tithis, Vyatipata and Vaidhriti.

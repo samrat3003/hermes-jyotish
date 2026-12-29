@@ -78,6 +78,21 @@ Keep it under 200 words:
 
 Mention Chandrashtama, an unfavourable tara or Sade Sati calmly when present.
 
+## Monthly prediction
+
+For any question about a month, call `jyotish_monthly` instead of `jyotish_reading`. Under 350 words:
+
+- **Overall:** the month in two or three sentences, from `overall`, read as in Predictions above but not view by view
+- **Dates:** one line for each entry in `periods`, in order: its dates, whether it is favourable, mixed or difficult, and
+  what it `touches`, in everyday words. Merge neighbours with the same tone. Mark the one with `now`. In the current
+  month, give past periods one short line
+- **Work, money, relationships, wellbeing:** one line each, from `areas`. If one topic was asked about, cover only that
+- **Also note:** `dasha_changes`, the main `sign_changes`, and `chandrashtama` as days to keep light
+- One suggestion
+
+Use only the dates returned. Say once that the dates are approximate, using `date_margin`. If `days_left` is under 7,
+offer next month as well. With no birth time, say that the dates come from transits only.
+
 ## Matching
 
 Ask who is the groom and who is the bride if unknown. Give the total out of 36, the strongest and weakest kootas, then

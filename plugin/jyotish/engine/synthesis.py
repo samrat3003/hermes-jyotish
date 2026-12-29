@@ -92,35 +92,48 @@ def lord_strength(planets: dict, lord: str) -> tuple[int, int, str]:
     return len(judged.supports), len(judged.challenges), ", ".join(judged.supports + judged.challenges)
 
 
-def parashari(chart: dict, topic: str, dasha: dict | None) -> dict:
+def dasha_links(chart: dict, topic: str) -> dict[str, str]:
+    """Which planets' periods bring this topic up, and why."""
     house, others, significators, _ = TOPICS[topic]
+    planets, lagna = chart["planets"], chart["lagna"]["sign_index"]
+    sign = (lagna + house - 1) % 12
+    linked = {C.SIGN_LORDS[sign]: f"rules house {house}"}
+    for planet, row in planets.items():
+        if row["sign_index"] == sign:
+            linked.setdefault(planet, f"sits in house {house}")
+        elif aspects_sign(planet, row["sign_index"], sign):
+            linked.setdefault(planet, f"aspects house {house}")
+    for planet in significators:
+        linked.setdefault(planet, f"is a natural significator of {topic}")
+    for other in others:
+        linked.setdefault(C.SIGN_LORDS[(lagna + other - 1) % 12], f"rules related house {other}")
+    for node in ("Rahu", "Ketu"):  # a node also gives the results of the lord of its sign
+        ruler = C.SIGN_LORDS[planets[node]["sign_index"]]
+        if ruler in linked:
+            linked.setdefault(node, f"acts for {ruler}, which {linked[ruler]}")
+    return linked
+
+
+def parashari(chart: dict, topic: str, dasha: dict | None) -> dict:
+    house, _, significators, _ = TOPICS[topic]
     planets, lagna, view = chart["planets"], chart["lagna"]["sign_index"], View()
     sign = (lagna + house - 1) % 12
     lord = C.SIGN_LORDS[sign]
     view.judge_dignity(f"{lord}, lord of house {house},", planets[lord])
     view.judge_house(f"{lord}, lord of house {house},", planets[lord]["house"])
-    linked = {lord: f"rules house {house}"}
     growing = house in (3, 6, 10, 11)  # malefics do well in these houses
     for planet, row in planets.items():
         if row["sign_index"] == sign:
             view.judge_influence(planet, f"{planet} is in house {house}", growing)
-            linked.setdefault(planet, f"sits in house {house}")
         elif aspects_sign(planet, row["sign_index"], sign):
             view.judge_influence(planet, f"{planet} aspects house {house}", growing)
-            linked.setdefault(planet, f"aspects house {house}")
     for planet in significators:
         if planet in C.SEVEN:
             view.judge_dignity(f"{planet}, natural significator,", planets[planet])
-        linked.setdefault(planet, f"is a natural significator of {topic}")
-    for other in others:
-        linked.setdefault(C.SIGN_LORDS[(lagna + other - 1) % 12], f"rules related house {other}")
     bindus = chart["ashtakavarga"]["Sarva"][sign]
     if bindus >= 30 or bindus <= 25:
         (view.supports if bindus >= 30 else view.challenges).append(f"house {house} has {bindus} sarvashtakavarga bindus")
-    for node in ("Rahu", "Ketu"):  # a node also gives the results of the lord of its sign
-        ruler = C.SIGN_LORDS[planets[node]["sign_index"]]
-        if ruler in linked:
-            linked.setdefault(node, f"acts for {ruler}, which {linked[ruler]}")
+    linked = dasha_links(chart, topic)
     for level in ("mahadasha", "antardasha", "pratyantardasha"):
         running = (dasha or {}).get(level)
         if not running or running["lord"] not in linked:

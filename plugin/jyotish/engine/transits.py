@@ -30,8 +30,8 @@ def next_sign_change(planet: str, jd: float, days: int = 1000) -> dict | None:
             for _ in range(20):
                 mid = (low + high) / 2
                 low, high = (mid, high) if int(eph.longitude(planet, mid) // 30) == sign else (low, mid)
-            return {"date": eph.from_jd(high).date().isoformat(),
-                    "to": C.SIGNS[int(eph.longitude(planet, high) // 30)]}
+            to = int(eph.longitude(planet, high) // 30)
+            return {"date": eph.from_jd(high).date().isoformat(), "to": C.SIGNS[to], "sign_index": to, "jd": high}
     return None
 
 
@@ -56,7 +56,8 @@ def transits(chart: dict, jd: float) -> dict:
         if touching:
             row["within_3_degrees_of_natal"] = touching
         if planet in ("Jupiter", "Saturn", "Rahu", "Mars", "Sun"):
-            row["next_sign"] = next_sign_change(planet, jd)
+            move = next_sign_change(planet, jd)
+            row["next_sign"] = move and {k: move[k] for k in ("date", "to")}
         rows[planet] = row
     return rows
 

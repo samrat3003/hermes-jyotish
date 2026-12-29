@@ -1,10 +1,11 @@
 """What the bot can do, independent of Hermes. Every method takes the asking account first."""
-from datetime import date, datetime, time
+import re
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import chart as charts
-from . import jaimini, matching, muhurta, panchang, places, synthesis, transits, vargas
+from . import jaimini, matching, monthly, muhurta, panchang, places, synthesis, transits, vargas
 from .places import Place
 from .store import Store, StoreError
 
@@ -165,6 +166,33 @@ class Service:
                   for r in self.store.history(person, owner, 3)]
         return {"name": person["profile"]["name"], "date": on.isoformat(), "is_today": on == today,
                 "combined": combined, "jaimini": jaimini_chart, "natal": natal, "daily": daily, "recent_interactions": recent}
+
+    def monthly(self, owner: str, args: dict) -> dict:
+        """The month cut at this person's dasha dates, with an overall reading. Defaults to the current month."""
+        person = self.store.find(owner, args["name"])
+        chart, place = self.store.chart(person), self._place(args, "place") or self._home(person)
+        today = transits.local_today(place, self.now())
+        text = str(args.get("month") or "this").strip().lower()
+        if text in ("this", "current"):
+            first = today.replace(day=1)
+        elif text == "next":
+            first = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+        elif re.fullmatch(r"\d{4}-\d{2}", text):
+            first = parse_date(f"{text}-01")
+        else:
+            raise ValueError(f"'{text}' is not a month. Use YYYY-MM, this or next.")
+        born = parse_date(person["profile"]["birth_date"])
+        if first <= born or first.year > born.year + 119:
+            raise ValueError("Choose a month after the birth, within 119 years of it.")
+        found = monthly.reading(chart, first, place, self.now(), args.get("topic") or "general",
+                                person["profile"].get("gender"))
+        recent = [{k: str(r.get(k, ""))[:400] for k in ("at", "question", "answer")}
+                  for r in self.store.history(person, owner, 3)]
+        return {"name": person["profile"]["name"], **found, "recent_interactions": recent}
+
+    def monthly_text(self, owner: str, name: str, month: str | None) -> str:
+        found = self.monthly(owner, {"name": name, "month": month})
+        return monthly.as_text(found["name"], found)
 
     def match_charts(self, owner: str, args: dict) -> dict:
         groom, bride = (self.store.find(owner, args[k]) for k in ("groom", "bride"))

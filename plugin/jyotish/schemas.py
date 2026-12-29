@@ -40,6 +40,12 @@ SCHEMAS = [
           {"name": _NAME, "topic": {"type": "string", "enum": list(TOPICS), "description": "What is being asked. "
                                     "Use general for a daily brief or a broad question"},
            "date": _DATE, "place": _S(f"Only if the person is somewhere else that day, {_TOWN}")}, ["name"]),
+    _tool("monthly", "A month's prediction: the month split at this person's own dasha dates, the overall reading, transits "
+          "changing sign and Chandrashtama. Call it whenever the user asks about a month, instead of the reading tool.",
+          {"name": _NAME, "month": _S("YYYY-MM, this or next. Leave out for the current month"),
+           "topic": {"type": "string", "enum": list(TOPICS), "description": "Only if the user asks about one topic; "
+                     "general covers the whole month"},
+           "place": _S(f"Only if the person is somewhere else that month, {_TOWN}")}, ["name"]),
     _tool("match_charts", "Compare two saved charts for marriage: 36-guna Ashtakoota, Rajju, Vedha, Mangal dosha.",
           {"groom": _NAME, "bride": _NAME}, ["groom", "bride"]),
     _tool("panchang", "Panchang and kalas for a day and town: tithi, nakshatra, Rahu Kalam, Yamagandam, Gulika, Dur Muhurtam, "

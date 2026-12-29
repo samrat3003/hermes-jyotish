@@ -167,6 +167,13 @@ class Adapter:
         return self.service.get_chart(owner, {"name": text})["chart_text"] if text else \
             "Usage: /kundli name, or /kundli name D7 for one divisional chart"
 
+    def month_command(self, owner: str, text: str) -> str:
+        name, _, last = text.rpartition(" ")
+        if name and re.fullmatch(r"\d{4}-\d{2}|this|next", last.lower()):
+            return self.service.monthly_text(owner, name.strip(), last)
+        return self.service.monthly_text(owner, text, None) if text else \
+            "Usage: /month name, /month name next, or /month name 2027-03"
+
     def kaal_command(self, owner: str, text: str) -> str:
         if not text:
             return "Usage: /kaal name, or /kaal town"

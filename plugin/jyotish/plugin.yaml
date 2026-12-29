@@ -1,5 +1,5 @@
 name: jyotish
-version: 1.5.0
+version: 1.6.0
 manifest_version: 2
 api_version: 1
 description: Vedic astrology for several people - saved birth charts, daily transits, matching, panchang and muhurta.
@@ -14,6 +14,7 @@ provides_tools:
   - jyotish_list_profiles
   - jyotish_get_chart
   - jyotish_reading
+  - jyotish_monthly
   - jyotish_match_charts
   - jyotish_panchang
   - jyotish_find_muhurta
