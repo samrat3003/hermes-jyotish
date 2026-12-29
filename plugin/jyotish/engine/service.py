@@ -168,11 +168,19 @@ class Service:
                 "combined": combined, "jaimini": jaimini_chart, "natal": natal, "daily": daily, "recent_interactions": recent}
 
     def monthly(self, owner: str, args: dict) -> dict:
-        """The month cut at this person's dasha dates, with an overall reading. Defaults to the current month."""
+        """A month either side of today cut at this person's dasha dates, or a named calendar month."""
         person = self.store.find(owner, args["name"])
         chart, place = self.store.chart(person), self._place(args, "place") or self._home(person)
         today = transits.local_today(place, self.now())
-        text = str(args.get("month") or "this").strip().lower()
+        topic, gender = args.get("topic") or "general", person["profile"].get("gender")
+        if topic not in synthesis.TOPICS:
+            raise ValueError(f"Unknown topic '{topic}'. Choose from: {', '.join(synthesis.TOPICS)}.")
+        recent = [{k: str(r.get(k, ""))[:400] for k in ("at", "question", "answer")}
+                  for r in self.store.history(person, owner, 3)]
+        answer = lambda found: {"name": person["profile"]["name"], **found, "recent_interactions": recent}
+        text = str(args.get("month") or "").strip().lower()
+        if not text:
+            return answer(monthly.around(chart, today, place, self.now(), topic, gender))
         if text in ("this", "current"):
             first = today.replace(day=1)
         elif text == "next":
@@ -184,11 +192,7 @@ class Service:
         born = parse_date(person["profile"]["birth_date"])
         if first <= born or first.year > born.year + 119:
             raise ValueError("Choose a month after the birth, within 119 years of it.")
-        found = monthly.reading(chart, first, place, self.now(), args.get("topic") or "general",
-                                person["profile"].get("gender"))
-        recent = [{k: str(r.get(k, ""))[:400] for k in ("at", "question", "answer")}
-                  for r in self.store.history(person, owner, 3)]
-        return {"name": person["profile"]["name"], **found, "recent_interactions": recent}
+        return answer(monthly.reading(chart, first, place, self.now(), topic, gender))
 
     def monthly_text(self, owner: str, name: str, month: str | None) -> str:
         found = self.monthly(owner, {"name": name, "month": month})

@@ -80,7 +80,22 @@ Mention Chandrashtama, an unfavourable tara or Sade Sati calmly when present.
 
 ## Monthly prediction
 
-For any question about a month, call `jyotish_monthly` instead of `jyotish_reading`. Under 350 words:
+For any question about a month, call `jyotish_monthly` instead of `jyotish_reading`.
+
+**No month named** ("monthly prediction for Ravi"): leave `month` out. It covers a month before today to a month after.
+Predict period by period and nothing else, in under 450 words:
+
+- First line: the dates covered, `from` to `to`
+- One heading for each entry in `periods`, in order: its dates, its lord and whether it is favourable, mixed or difficult.
+  Below it, two to four lines on what it `touches`, starting with work, money, relationships and wellbeing when present
+- If it has `parts`, give the best and the hardest of them with their dates, and the one marked now
+- Mention that period's `sign_changes` and `quiet_days` only where they matter
+- Past periods: what that time was likely about, so the user can compare. Now and coming: what to do and what to avoid
+- `background` sets how sure you sound. Never give it a section of its own
+
+Use only the dates returned. Close with one line that the dates are approximate, using `date_margin`.
+
+**A month is named** ("March 2027", "next month"): pass `month`. Under 350 words:
 
 - **Overall:** the month in two or three sentences, from `overall`, read as in Predictions above but not view by view
 - **Dates:** one line for each entry in `periods`, in order: its dates, whether it is favourable, mixed or difficult, and

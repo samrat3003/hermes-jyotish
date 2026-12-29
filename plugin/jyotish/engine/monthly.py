@@ -1,4 +1,5 @@
 """A month read through the person's own dasha dates, with an overall reading and the month's transits."""
+import calendar
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -9,22 +10,32 @@ from .chart import NAK, YEAR, dashas, divide, house_from, running_dasha
 from .places import Place
 
 LEVELS = ("mahadasha", "antardasha", "pratyantardasha", "sookshma dasha")
+NO_TIME = "Without a birth time there are no dasha dates, so the dates here come from transits only."
 AREAS = ("career", "money", "marriage", "wellbeing")
+LONG = 30  # days; around today, a pratyantardasha longer than this is also cut at its sookshma dashas
 MOST = 10  # periods listed for one month, so that short sub-periods do not turn into a list of hours
 
 
-def windows(chart: dict, start: datetime, end: datetime) -> list[dict]:
-    """The month cut at Vimshottari changes, at the finest level that still gives a readable number of periods."""
+def windows(chart: dict, start: datetime, end: datetime, depth: int | None = None) -> list[dict]:
+    """A span cut at Vimshottari changes: to `depth` levels, or the finest giving a readable number of periods."""
     rows = [{"lords": [p["lord"]], **p} for p in dashas(chart["planets"]["Moon"]["longitude"],
                                                         datetime.fromisoformat(chart["birth"]["utc"]))]
     inside = lambda found: [r for r in found if r["start"] < end and r["end"] > start]
     rows = inside(rows)
-    for depth in range(1, len(LEVELS)):
+    for level in range(1, depth or len(LEVELS)):
         finer = inside([{**p, "lords": [*r["lords"], p["lord"]]} for r in rows for p in divide(r)])
-        if depth > 2 and len(finer) > MOST:
+        if depth is None and level > 2 and len(finer) > MOST:
             break
         rows = finer
-    return [{"lords": r["lords"], "start": max(r["start"], start), "end": min(r["end"], end)} for r in rows]
+    return [{"lords": r["lords"], "start": max(r["start"], start), "end": min(r["end"], end),
+             "full": (r["start"], r["end"])} for r in rows]
+
+
+def shift(on: date, months: int) -> date:
+    """The same day in another month, or that month's last day if it is shorter."""
+    index = on.year * 12 + on.month - 1 + months
+    year, month = divmod(index, 12)
+    return date(year, month + 1, min(on.day, calendar.monthrange(year, month + 1)[1]))
 
 
 def margin_days(chart: dict) -> float:
@@ -32,6 +43,10 @@ def margin_days(chart: dict) -> float:
     _, speed = eph.position("Moon", eph.to_jd(datetime.fromisoformat(chart["birth"]["utc"])))
     lord = C.DASHA_ORDER[int(chart["planets"]["Moon"]["longitude"] // NAK) % 9]
     return round(speed / 1440 / NAK * C.DASHA_YEARS[lord] * YEAR, 1)
+
+
+def margin_text(chart: dict) -> str:
+    return f"Period dates move by about {margin_days(chart)} days for each minute the birth time is out."
 
 
 def periods(chart: dict, start: datetime, end: datetime, now: datetime, topic: str, tz: ZoneInfo) -> list[dict]:
@@ -47,6 +62,55 @@ def periods(chart: dict, start: datetime, end: datetime, now: datetime, topic: s
             "within": " / ".join(row["lords"]), "tone": "favourable" if good > bad else "difficult" if bad > good else "mixed",
             "why": why or "neutral by sign and house", "touches": {t: links[t][lord] for t in topics if lord in links[t]}})
     return found
+
+
+def around(chart: dict, today: date, place: Place, now: datetime, topic: str, gender: str | None) -> dict:
+    """One month either side of today, cut at pratyantardasha dates, with everything filed under its period.
+
+    Two antardashas either side always reach further than this, since the shortest lasts over three months."""
+    tz = ZoneInfo(place.tz)
+    first, last = max(shift(today, -1), date.fromisoformat(chart["birth"]["date"])), shift(today, 1)
+    start, end = (datetime.combine(d, time(0), tz) for d in (first, last + timedelta(days=1)))
+    sky = transits.transits(chart, eph.to_jd(now))
+    vim, chara = running_dasha(chart, now), jaimini.running_chara_dasha(chart, now) if chart["time_known"] else None
+    background = {}
+    for name in (("general", *AREAS) if topic == "general" else (topic,)):
+        found = synthesis.combine(chart, name, vim, chara, sky, gender)["consolidated"]
+        background[name] = {k: found[k] for k in ("lean", "firmness")}
+    moves, quiet = sign_changes(chart, start, end, tz), chandrashtama(chart, start, end, tz)
+    result = {"from": first.isoformat(), "today": today.isoformat(), "to": last.isoformat(), "place": place.label,
+              "time_zone": place.tz, "background": background,
+              "saturn": transits.sade_sati(int(eph.longitude("Saturn", eph.to_jd(now)) // 30),
+                                           chart["planets"]["Moon"]["sign_index"])}
+    if not chart["time_known"]:
+        return result | {"periods": [], "note": NO_TIME, "sign_changes": moves, "chandrashtama": quiet}
+
+    links = {t: synthesis.dasha_links(chart, t)
+             for t in (synthesis.TOPICS if topic == "general" else (topic,)) if t != "general"}
+    day = lambda moment: f"{moment.astimezone(tz):%Y-%m-%d}"
+
+    def describe(row):
+        lord = row["lords"][-1]
+        good, bad, why = synthesis.lord_strength(chart["planets"], lord)
+        return {"start": day(row["start"]), "end": min(day(row["end"]), last.isoformat()), "lord": lord,
+                "when": "now" if row["start"] <= now < row["end"] else "past" if row["end"] <= now else "coming",
+                "tone": "favourable" if good > bad else "difficult" if bad > good else "mixed",
+                "why": why or "neutral by sign and house",
+                "touches": {t: found[lord] for t, found in links.items() if lord in found}}
+
+    rows = []
+    for row in windows(chart, start, end, depth=3):
+        shown = describe(row)
+        shown |= {"within": " / ".join(row["lords"]), "runs_from": day(row["full"][0]), "runs_to": day(row["full"][1]),
+                  "sign_changes": [m for m in moves if day(row["start"]) <= m["date"] and
+                                   (m["date"] < day(row["end"]) or row["end"] == end)],
+                  "quiet_days": [q for q in quiet if row["start"] <= datetime.strptime(q["start"], "%Y-%m-%d %H:%M")
+                                 .replace(tzinfo=tz) < row["end"]]}
+        if (row["end"] - row["start"]).days > LONG:
+            shown["parts"] = [describe(part) for part in windows(chart, row["start"], row["end"], depth=4)]
+        rows.append(shown)
+    return result | {"periods": rows, "date_margin": margin_text(chart),
+                     "dasha_changes": dasha_changes(chart, start, end, tz)}
 
 
 def dasha_changes(chart: dict, start: datetime, end: datetime, tz: ZoneInfo) -> list[dict]:
@@ -69,6 +133,7 @@ def dasha_changes(chart: dict, start: datetime, end: datetime, tz: ZoneInfo) -> 
 
 
 def sign_changes(chart: dict, start: datetime, end: datetime, tz: ZoneInfo) -> list[dict]:
+    """Every planet but the Moon changing sign in the span."""
     moon, last, found = chart["planets"]["Moon"]["sign_index"], eph.to_jd(end), []
     lagna = chart["lagna"]["sign_index"] if chart["time_known"] else None
     for planet in C.PLANETS:
@@ -103,8 +168,6 @@ def chandrashtama(chart: dict, start: datetime, end: datetime, tz: ZoneInfo) -> 
 
 def reading(chart: dict, first: date, place: Place, now: datetime, topic: str, gender: str | None) -> dict:
     """`first` is the first day of the month. The current month is read around today, any other around its 15th."""
-    if topic not in synthesis.TOPICS:
-        raise ValueError(f"Unknown topic '{topic}'. Choose from: {', '.join(synthesis.TOPICS)}.")
     tz = ZoneInfo(place.tz)
     start = datetime.combine(first, time(0), tz)
     after = (first + timedelta(days=32)).replace(day=1)
@@ -126,9 +189,9 @@ def reading(chart: dict, first: date, place: Place, now: datetime, topic: str, g
     if chart["time_known"]:
         result |= {"dasha": vim, "chara_dasha": chara, "periods": periods(chart, start, end, now, topic, tz),
                    "dasha_changes": dasha_changes(chart, start, end, tz),
-                   "date_margin": f"Period dates move by about {margin_days(chart)} days for each minute the birth time is out."}
+                   "date_margin": margin_text(chart)}
     else:
-        result |= {"periods": [], "note": "Without a birth time there are no dasha dates, so the dates here come from transits only."}
+        result |= {"periods": [], "note": NO_TIME}
     return result | {"transits": sky, "sign_changes": sign_changes(chart, start, end, tz),
                      "chandrashtama": chandrashtama(chart, start, end, tz),
                      "saturn": transits.sade_sati(int(eph.longitude("Saturn", eph.to_jd(middle)) // 30),
@@ -138,6 +201,8 @@ def reading(chart: dict, first: date, place: Place, now: datetime, topic: str, g
 def as_text(name: str, found: dict) -> str:
     """The dates alone, for the /month command."""
     day = lambda text: f"{date.fromisoformat(text[:10]):%d %b}"
+    if "month" not in found:
+        return around_text(name, found, day)
     lines = [f"{name}, {date.fromisoformat(found['month'] + '-01'):%B %Y}"]
     if found.get("note"):
         lines += ["", found["note"]]
@@ -152,3 +217,19 @@ def as_text(name: str, found: dict) -> str:
     lines += ["", "Moon in the 8th from your birth Moon (keep it light)"]
     lines += [f"• {day(s['start'])} to {day(s['end'])}" for s in found["chandrashtama"]]
     return "\n".join(lines)
+
+
+def around_text(name: str, found: dict, day) -> str:
+    full = lambda text: f"{date.fromisoformat(text):%d %b %Y}"
+    lines = [f"{name}, {full(found['from'])} to {full(found['to'])}"]
+    span = lambda p: f"{day(p['start'])} to {day(p['end'])}"
+    mark = lambda p: " (now)" if p["when"] == "now" else ""
+    move = lambda m: f"• {day(m['date'])}: {m['planet']} enters {m['to']}"
+    rest = lambda q: f"• {day(q['start'])} to {day(q['end'])}: Moon in the 8th, keep it light"
+    for p in found["periods"]:
+        lines += ["", f"{span(p)}: {p['within']}, {p['tone']}{mark(p)}"]
+        lines += [f"• {span(part)}: {part['lord']}, {part['tone']}{mark(part)}" for part in p.get("parts", [])]
+        lines += [move(m) for m in p["sign_changes"]] + [rest(q) for q in p["quiet_days"]]
+    if found.get("note"):
+        lines += ["", found["note"], ""] + [move(m) for m in found["sign_changes"]] + [rest(q) for q in found["chandrashtama"]]
+    return "\n".join(lines + (["", found["date_margin"]] if found.get("date_margin") else []))

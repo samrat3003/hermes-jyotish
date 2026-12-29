@@ -36,7 +36,8 @@ Each Telegram account sees only the people it saved. To let someone ask about a 
 | Create a profile for Ravi Kumar, 15 May 1990, 10:30 am, Vijayawada | Saves the birth chart |
 | How is Ravi's career this year? | Prediction from chart, dasha and transits |
 | Daily brief for Ravi | Today's brief |
-| Monthly prediction for Ravi, or Ravi's March 2027 | The month overall, with dates from his dasha periods |
+| Monthly prediction for Ravi | A month before today to a month after, period by period, cut at his dasha dates |
+| Ravi's March 2027 | That calendar month, overall and by dasha dates |
 | Send me Ravi's brief every day at 6:30 | Scheduled direct message |
 | Match Ravi and Sita | 36 gunas, Rajju, Vedha, Mangal dosha |
 | Good time to buy a car in Hyderabad next month for Ravi | Muhurta windows |
@@ -81,7 +82,8 @@ model provider you choose.
 - A running mahadasha or antardasha linked to the topic counts in the Parashari and Jaimini scores, one fact each. The
   Vimshottari lord is judged by sign, house and combustion, and the Chara dasha sign by the benefics and malefics in or
   aspecting it. Pratyantardasha is used for timing only
-- A monthly prediction splits the month at pratyantardasha or sookshma dasha changes, whichever gives ten periods or
+- Around today, the periods are pratyantardashas, and one longer than 30 days is also cut at its sookshma dashas
+- A named month is split at pratyantardasha or sookshma dasha changes, whichever gives ten periods or
   fewer. These dates are sensitive: one minute of birth time can move them by days, and the reading says by how many
 - Without a birth time, lagna, houses, dashas and ashtakavarga are withheld
 - Matching tables differ slightly between schools (Vashya, Yoni, Gana). `engine/matching.py` holds the version used

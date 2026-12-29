@@ -26,8 +26,8 @@ def person(delhi):
     return charts.calculate(date(1990, 5, 15), time(10, 30), delhi)
 
 
-def test_defaults_to_the_current_month_read_around_today(service):
-    r = service.monthly(ME, {"name": "Ravi"})
+def test_this_month_is_read_around_today(service):
+    r = service.monthly(ME, {"name": "Ravi", "month": "this"})
     assert (r["month"], r["overall_for"], r["days_left"]) == ("2026-12", "2026-12-10", 21)
     assert sum(p["now"] for p in r["periods"]) == 1
 
@@ -59,16 +59,16 @@ def test_periods_cover_the_month_and_match_the_running_dasha(person):
 
 
 def test_each_period_says_how_its_lord_does_and_what_it_touches(service):
-    for p in service.monthly(ME, {"name": "Ravi"})["periods"]:
+    for p in service.monthly(ME, {"name": "Ravi", "month": "this"})["periods"]:
         assert p["tone"] in ("favourable", "difficult", "mixed") and p["why"]
         assert p["start"] <= p["end"] and set(p["touches"]) <= set(synthesis.TOPICS)
 
 
 def test_overall_has_the_topic_and_the_main_areas(service):
-    r = service.monthly(ME, {"name": "Ravi"})
+    r = service.monthly(ME, {"name": "Ravi", "month": "this"})
     assert r["overall"]["topic"] == "general" and set(r["areas"]) == {"career", "money", "marriage", "wellbeing"}
     assert all("lean" in a and "firmness" in a for a in r["areas"].values())
-    r = service.monthly(ME, {"name": "Ravi", "topic": "career"})
+    r = service.monthly(ME, {"name": "Ravi", "topic": "career", "month": "this"})
     assert r["overall"]["topic"] == "career" and "areas" not in r
 
 
@@ -110,7 +110,7 @@ def test_unknown_birth_time_gives_transits_but_no_dasha_dates(service):
 
 def test_command_and_tool(service):
     a = Adapter(service, lambda: None, {"HERMES_SESSION_PLATFORM": "telegram", "HERMES_SESSION_ACTOR_ID": "111"}.get)
-    assert json.loads(a.handler("monthly")({"name": "Ravi"}, session_id="s"))["month"] == "2026-12"
+    assert json.loads(a.handler("monthly")({"name": "Ravi"}, session_id="s"))["from"] == "2026-11-10"
     run = lambda text: a.command(a.month_command)(text, platform="telegram", source=type("S", (), {"user_id": "111"})())
-    assert "December 2026" in run("Ravi") and "January 2027" in run("Ravi 2027-01") and "January 2027" in run("Ravi next")
+    assert "10 Nov 2026 to 10 Jan 2027" in run("Ravi") and "December 2026" in run("Ravi this") and "January 2027" in run("Ravi 2027-01") and "January 2027" in run("Ravi next")
     assert "Usage" in run("")
